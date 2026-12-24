@@ -1,0 +1,11 @@
+{
+  "display_name": "Sora — Рейтинг чатов",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "KiskaSora",
+  "version": "1.0.0",
+  "homePage": "https://github.com/KiskaSora/Sora-Chat-Ranking-"
+}
