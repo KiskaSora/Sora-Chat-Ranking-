@@ -2,16 +2,17 @@ import { characters, getRequestHeaders, getThumbnailUrl } from '../../../../scri
 
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 let active=null;
+const chatLabel=n=>n+' '+(n%100>=11&&n%100<=14?'чатов':n%10===1?'чат':n%10>=2&&n%10<=4?'чата':'чатов');
 function openRanking(){
  if(active)return;
  const overlay=el('div','scr-overlay'), panel=el('section','scr-panel');
  const header=el('div','scr-header'), title=el('strong','','Рейтинг чатов'), close=el('button','menu_button','×');
  close.title='Закрыть'; header.append(title,close);
- const controls=el('div','scr-controls'), all=el('button','menu_button','Все чаты'), bots=el('button','menu_button','По ботам'), refresh=el('button','menu_button','Обновить');
+ const controls=el('div','scr-controls'), refresh=el('button','menu_button','Обновить');
  const search=el('input','text_pole');search.placeholder='Поиск по имени бота';
- controls.append(all,bots,refresh);const status=el('div','scr-status'), list=el('div','scr-list');
- panel.append(header,controls,search,status,list);overlay.append(panel);document.body.append(overlay);
- let mode='all', rows=[], controller=null, failed=0, busy=false;
+ controls.append(search,refresh);const status=el('div','scr-status'), list=el('div','scr-list');
+ panel.append(header,controls,status,list);overlay.append(panel);document.body.append(overlay);
+ let rows=[], controller=null, failed=0, busy=false;
  active=overlay;
  function destroy(){controller?.abort();rows=[];overlay.remove();active=null;document.removeEventListener('keydown',escape);}
  function escape(e){if(e.key==='Escape')destroy();}
@@ -24,21 +25,15 @@ function openRanking(){
  r.append(num,img,info,n);return r;
  }
  function render(){
- all.classList.toggle('scr-selected',mode==='all');bots.classList.toggle('scr-selected',mode==='bots');
  list.replaceChildren();const q=search.value.trim().toLocaleLowerCase();
  const filtered=rows.filter(b=>b.name.toLocaleLowerCase().includes(q));
- if(mode==='all'){
- const chats=filtered.flatMap(b=>b.chats.map(c=>({b,c}))).sort((a,b)=>b.c.count-a.c.count);
- chats.forEach(({b,c},i)=>list.append(row(i+1,b,c.name,c.count)));
- }else{
  filtered.sort((a,b)=>b.chats[0].count-a.chats[0].count).forEach((b,i)=>{
- const d=el('details','scr-group'), summary=el('summary');summary.append(row(i+1,b,b.chats.length+' чатов · самый длинный',b.chats[0].count));d.append(summary);
+ const d=el('details','scr-group'), summary=el('summary');summary.append(row(i+1,b,chatLabel(b.chats.length),b.chats[0].count));d.append(summary);
  b.chats.forEach((c,j)=>{const r=el('div','scr-child');r.append(el('span','', (j+1)+'. '+c.name),el('strong','',c.count.toLocaleString('ru-RU')));d.append(r);});list.append(d);
  });
- }
  if(!list.children.length&&!busy)list.append(el('div','scr-status','Нет чатов'));
  }
- all.onclick=()=>{mode='all';render();};bots.onclick=()=>{mode='bots';render();};search.oninput=render;
+ search.oninput=render;
  async function scan(){
  controller?.abort();const job=new AbortController();controller=job;rows=[];failed=0;busy=true;refresh.disabled=true;render();
  const roster=characters.filter(c=>c?.avatar&&c.avatar!=='none').map(c=>({name:c.name,avatar:c.avatar}));
@@ -54,7 +49,7 @@ function openRanking(){
  done++;status.textContent='Подсчёт: '+done+' / '+roster.length;
  }}
  await Promise.all(Array.from({length:Math.min(3,roster.length)},worker));
- if(job.signal.aborted)return;busy=false;refresh.disabled=false;status.textContent=rows.reduce((n,b)=>n+b.chats.length,0)+' чатов'+(failed?' · не удалось прочитать ботов: '+failed:'');render();
+ if(job.signal.aborted)return;busy=false;refresh.disabled=false;status.textContent=chatLabel(rows.reduce((n,b)=>n+b.chats.length,0))+(failed?' · не удалось прочитать ботов: '+failed:'');render();
  }
  refresh.onclick=scan;scan();
 }
