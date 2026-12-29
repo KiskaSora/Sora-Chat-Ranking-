@@ -5,8 +5,12 @@ let active=null;
 const chatLabel=n=>n+' '+(n%100>=11&&n%100<=14?'чатов':n%10===1?'чат':n%10>=2&&n%10<=4?'чата':'чатов');
 function openRanking(){
  if(active)return;
- const overlay=el('div','scr-overlay'), panel=el('section','scr-panel');
+ const overlay=el('dialog','scr-overlay'), panel=el('section','scr-panel');
  const header=el('div','scr-header'), title=el('strong','','Рейтинг чатов'), close=el('button','menu_button','×');
+ overlay.id='scr-ranking';
+ overlay.setAttribute('aria-label','Рейтинг чатов');
+ close.autofocus=true;
+ close.setAttribute('aria-label','Закрыть');
  close.title='Закрыть'; header.append(title,close);
  const controls=el('div','scr-controls'), refresh=el('button','menu_button','Обновить');
  const search=el('input','text_pole');search.placeholder='Поиск по имени бота';
@@ -14,9 +18,31 @@ function openRanking(){
  panel.append(header,controls,status,list);overlay.append(panel);document.body.append(overlay);
  let rows=[], controller=null, failed=0, busy=false;
  active=overlay;
- function destroy(){controller?.abort();rows=[];overlay.remove();active=null;document.removeEventListener('keydown',escape);}
- function escape(e){if(e.key==='Escape')destroy();}
- close.onclick=destroy;overlay.onclick=e=>{if(e.target===overlay)destroy();};document.addEventListener('keydown',escape);
+ const viewport=window.visualViewport;
+ function fit(){
+   if(!viewport)return;
+   overlay.style.setProperty('--scr-top',viewport.offsetTop+'px');
+   overlay.style.setProperty('--scr-left',viewport.offsetLeft+'px');
+   overlay.style.setProperty('--scr-height',viewport.height+'px');
+   overlay.style.setProperty('--scr-width',viewport.width+'px');
+ }
+ function destroy(){
+   if(active!==overlay)return;
+   active=null;
+   controller?.abort();
+   rows=[];
+   viewport?.removeEventListener('resize',fit);
+   viewport?.removeEventListener('scroll',fit);
+   if(overlay.open)overlay.close();
+   overlay.remove();
+ }
+ close.onclick=destroy;
+ overlay.onclick=e=>{if(e.target===overlay)destroy();};
+ overlay.onclose=destroy;
+ viewport?.addEventListener('resize',fit);
+ viewport?.addEventListener('scroll',fit);
+ fit();
+ overlay.showModal();
  function row(rank,b,sub,count){
  const r=el('div','scr-row'), num=el('span','scr-rank',String(rank)), img=el('img','scr-avatar');
  img.src=getThumbnailUrl('avatar',b.avatar);img.alt='';img.loading='lazy';
